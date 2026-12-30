@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json" />
   <title>女友拍照神器｜最佳角度與構圖雷達</title>
   <style>
     :root {
@@ -60,7 +61,7 @@
       pointer-events: none; z-index: 2;
     }
     .frame-border {
-      position: absolute; inset: 10px; border-radius: 18px;
+      position: absolute; inset: 6px; border-radius: 16px;
       border: 2px solid rgba(255,255,255,0.22);
       pointer-events: none; z-index: 3; transition: border-color 0.2s, box-shadow 0.2s;
     }
@@ -109,7 +110,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .tip-sub { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
-    .pos-group { display: flex; gap: 4px; }
+    .pos-group { display: flex; gap: 4px; flex-shrink: 0; }
     .pos-btn {
       padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border);
       background: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 11px; cursor: pointer;
@@ -118,14 +119,14 @@
 
     /* Pitch Gauge on Right Side */
     .pitch-gauge {
-      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-      z-index: 9; width: 42px; height: 190px;
+      position: absolute; right: 12px; top: 46%; transform: translateY(-50%);
+      z-index: 9; width: 42px; height: 185px;
       background: var(--panel); backdrop-filter: blur(10px);
       border: 1px solid var(--border); border-radius: 21px;
       padding: 10px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     }
     .gauge-track {
-      position: relative; width: 6px; height: 126px; border-radius: 3px;
+      position: relative; width: 6px; height: 120px; border-radius: 3px;
       background: rgba(255,255,255,0.16); overflow: hidden;
     }
     .gauge-zone {
@@ -144,24 +145,27 @@
     /* Bottom Controls */
     .bottom-hud {
       position: relative; z-index: 10;
-      padding: 10px 14px max(16px, env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; gap: 10px;
-      background: linear-gradient(0deg, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.45) 75%, rgba(0,0,0,0) 100%);
+      padding: 10px 12px max(16px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 9px;
+      background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 75%, rgba(0,0,0,0) 100%);
     }
 
-    /* Mode Selector */
+    /* Scrollable Mode Selector (8 rich scenarios) */
     .modes {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
+    .modes::-webkit-scrollbar { display: none; }
     .mode-btn {
-      padding: 8px 4px; border-radius: 12px; border: 1px solid var(--border);
-      background: rgba(255,255,255,0.07); color: #cbd5e1;
+      flex: 0 0 auto; min-width: 84px;
+      padding: 7px 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08); color: #cbd5e1;
       font-size: 11.5px; font-weight: 600; text-align: center; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
     }
     .mode-btn small { font-size: 10px; color: var(--muted); font-weight: 400; }
     .mode-btn.active {
-      background: rgba(255, 107, 139, 0.22); border-color: var(--accent); color: #fff;
+      background: rgba(255, 107, 139, 0.24); border-color: var(--accent); color: #fff;
     }
     .mode-btn.active small { color: #fecdd3; }
 
@@ -268,20 +272,20 @@
 
     <div class="tip-card">
       <div class="tip-main">
-        <span id="modeTitle">全身顯腿長模式</span>
+        <span id="modeTitle">鞋底貼底・顯腿長</span>
         <div class="pos-group">
           <button class="pos-btn" data-pos="left">靠左</button>
           <button class="pos-btn active" data-pos="center">置中</button>
           <button class="pos-btn" data-pos="right">靠右</button>
         </div>
       </div>
-      <div id="modeDesc" class="tip-sub">建議 1x・仰拍 +5°~+12°｜手機放低至腰部，腳貼底線、頭頂留白 20%</div>
+      <div id="modeDesc" class="tip-sub">建議 1x・仰拍 +6°~+14°｜鞋底直接貼齊畫面最下緣（0 留白），頭頂留白 25%</div>
     </div>
 
     <div id="demoControls" class="demo-controls">
       <span>模擬仰俯角:</span>
-      <input id="demoPitch" type="range" min="-35" max="25" value="8" />
-      <span id="demoPitchVal">+8°</span>
+      <input id="demoPitch" type="range" min="-35" max="25" value="9" />
+      <span id="demoPitchVal">+9°</span>
     </div>
   </div>
 
@@ -304,11 +308,15 @@
       <button class="zoom-btn" data-z="3">3x</button>
     </div>
 
-    <div class="modes">
-      <button class="mode-btn active" data-mode="full">全身長腿<small>仰拍 +5~12°</small></button>
-      <button class="mode-btn" data-mode="half">半身咖啡<small>微俯 0~-8°</small></button>
-      <button class="mode-btn" data-mode="sit">坐姿餐桌<small>俯拍 -15~25°</small></button>
-      <button class="mode-btn" data-mode="sym">對稱建築<small>平視 +3~8°</small></button>
+    <div class="modes" id="modesBar">
+      <button class="mode-btn active" data-mode="shoe_bottom">👟 鞋底貼底<small>仰拍 +6~14°</small></button>
+      <button class="mode-btn" data-mode="street_walk">🚶 街拍走路<small>仰拍 +3~10°</small></button>
+      <button class="mode-btn" data-mode="half">☕ 半身咖啡<small>微俯 0~-8°</small></button>
+      <button class="mode-btn" data-mode="sit">🍽️ 坐姿餐桌<small>俯拍 -15~25°</small></button>
+      <button class="mode-btn" data-mode="closeup">✨ 回眸特寫<small>微俯 -2~10°</small></button>
+      <button class="mode-btn" data-mode="stairs">🪜 樓梯仰拍<small>大仰 +12~22°</small></button>
+      <button class="mode-btn" data-mode="beach">🌅 海邊風景<small>平視 +0~8°</small></button>
+      <button class="mode-btn" data-mode="sym">🏛️ 對稱建築<small>平視 +2~8°</small></button>
     </div>
 
     <div class="shutter-row">
@@ -324,7 +332,7 @@
   <div id="startOverlay" class="start-overlay">
     <div style="font-size:44px;">📸</div>
     <h1>女友拍照最佳角度神器</h1>
-    <p>自動偵測手機「仰角／俯角」與「水平線」，並疊加顯腿長／三分線人像框。角度對了框線變綠，直接按下快門！</p>
+    <p>內建 8 大約會場景（含「鞋底貼齊照片最下緣」大長腿模式），即時偵測手機仰俯角與水平線，對準綠框直接按快門！</p>
     <button id="startRealBtn" class="cta-btn">開啟手機相機與角度雷達</button>
     <button id="startDemoBtn" class="sec-btn">先用模擬模式體驗介面（免相機）</button>
   </div>
@@ -343,13 +351,23 @@
 
 <script>
 const MODES = {
-  full: {
-    name: "全身顯腿長模式",
+  shoe_bottom: {
+    name: "鞋底貼底・大長腿",
     recZoom: 1,
-    minPitch: 5,
-    maxPitch: 12,
+    minPitch: 6,
+    maxPitch: 14,
     defaultPos: "center",
-    tip: "建議 1x（或退後用 0.5x）・仰拍 +5°~+12°｜手機放低至腰部，腳貼底線、頭頂留白 20%"
+    guideType: "shoe_bottom",
+    tip: "建議 1x（或 0.5x）・仰拍 +6°~+14°｜手機放低，讓她的鞋底直接貼齊畫面最下緣，腿長瞬間 180！"
+  },
+  street_walk: {
+    name: "街拍走路／動態抓拍",
+    recZoom: 1,
+    minPitch: 3,
+    maxPitch: 10,
+    defaultPos: "left",
+    guideType: "street",
+    tip: "建議 1x・仰拍 +3°~+10°｜人物放左或右三分線、鞋底貼近下緣，留出街道延伸空間"
   },
   half: {
     name: "半身人像／咖啡廳",
@@ -357,6 +375,7 @@ const MODES = {
     minPitch: -8,
     maxPitch: 0,
     defaultPos: "left",
+    guideType: "half",
     tip: "建議 2x~3x 減少臉部變形・平視或微俯 0°~-8°｜人物放左或右三分線，視線看向留白處"
   },
   sit: {
@@ -365,22 +384,51 @@ const MODES = {
     minPitch: -25,
     maxPitch: -15,
     defaultPos: "right",
+    guideType: "sit",
     tip: "建議 1x~2x・俯拍 -15°~-25°｜從斜上方拍臉最顯瘦，另一側留給桌上食物與飲品"
+  },
+  closeup: {
+    name: "回眸／神顏特寫",
+    recZoom: 3,
+    minPitch: -10,
+    maxPitch: -2,
+    defaultPos: "center",
+    guideType: "closeup",
+    tip: "建議 2x~3x 背景虛化・微俯 -2°~-10°｜避開雙下巴，讓她的眼睛落在上三分線附近"
+  },
+  stairs: {
+    name: "樓梯由下往上仰拍",
+    recZoom: 0.5,
+    minPitch: 12,
+    maxPitch: 22,
+    defaultPos: "center",
+    guideType: "shoe_bottom",
+    tip: "建議 0.5x~1x・大仰拍 +12°~+22°｜人站高幾階、鞋底貼齊畫面最下緣，利用階梯延伸腿長"
+  },
+  beach: {
+    name: "海邊／夕陽風景合照",
+    recZoom: 1,
+    minPitch: 0,
+    maxPitch: 8,
+    defaultPos: "right",
+    guideType: "horizon",
+    tip: "建議 1x・平視微仰 0°~+8°｜人放左或右三分線，保留 60% 天空與海景，海平線務必對準水平線"
   },
   sym: {
     name: "對稱建築／花海走廊",
     recZoom: 1,
-    minPitch: 3,
+    minPitch: 2,
     maxPitch: 8,
     defaultPos: "center",
-    tip: "建議 0.5x~1x・平視微仰 +3°~+8°｜人物嚴格置中，對齊中軸線與水平線"
+    guideType: "shoe_bottom",
+    tip: "建議 0.5x~1x・平視微仰 +2°~+8°｜人物嚴格置中，鞋底貼近下緣、對齊建築中軸線"
   }
 };
 
-let currentMode = "full";
+let currentMode = "shoe_bottom";
 let currentPos = "center";
 let currentZoom = 1;
-let pitch = 8; // + = tilted up (仰拍), - = tilted down (俯拍)
+let pitch = 9; // + = tilted up (仰拍), - = tilted down (俯拍)
 let roll = 0;
 let isDemo = false;
 let stream = null;
@@ -405,30 +453,55 @@ const demoPitchVal = document.getElementById("demoPitchVal");
 const startOverlay = document.getElementById("startOverlay");
 
 function renderOverlay() {
+  const m = MODES[currentMode];
   const cx = currentPos === "left" ? 120 : currentPos === "right" ? 240 : 180;
   let bodySvg = "";
 
-  if (currentMode === "full" || currentMode === "sym") {
-    // Full body guide: head around y=195, feet around y=585 (leaving ~20% headroom, ~8% bottom)
+  if (m.guideType === "shoe_bottom") {
+    // Feet flush at the VERY BOTTOM edge (y = 636 out of 640!)
     bodySvg = `
-      <line x1="20" y1="150" x2="340" y2="150" stroke="rgba(255,255,255,0.28)" stroke-dasharray="6,6" stroke-width="1.2"/>
-      <text x="26" y="144" fill="rgba(255,255,255,0.65)" font-size="10">頭頂留白線</text>
-      <line x1="20" y1="585" x2="340" y2="585" stroke="rgba(255,107,139,0.7)" stroke-dasharray="6,4" stroke-width="1.8"/>
-      <text x="26" y="578" fill="#fecdd3" font-size="10">腳底貼齊此線 (最顯腿長)</text>
-      <circle cx="${cx}" cy="205" r="26" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2" stroke-dasharray="5,4"/>
-      <path d="M${cx-38} 255 Q${cx} 238 ${cx+38} 255 L${cx+30} 400 L${cx+24} 585 M${cx-30} 400 L${cx-24} 585 M${cx-38} 255 L${cx-30} 400"
-            fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-dasharray="5,4"/>
+      <line x1="20" y1="165" x2="340" y2="165" stroke="rgba(255,255,255,0.28)" stroke-dasharray="6,6" stroke-width="1.2"/>
+      <text x="26" y="158" fill="rgba(255,255,255,0.68)" font-size="10">頭頂留白線（留約 25% 呼吸空間）</text>
+      <rect x="6" y="622" width="348" height="16" fill="rgba(255,107,139,0.22)"/>
+      <line x1="6" y1="636" x2="354" y2="636" stroke="#ff6b8b" stroke-width="3"/>
+      <text x="180" y="615" text-anchor="middle" fill="#fecdd3" font-size="11" font-weight="bold">👟 鞋底貼齊照片最下緣（0 留白）</text>
+      <circle cx="${cx}" cy="220" r="25" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-dasharray="5,4"/>
+      <path d="M${cx-36} 270 Q${cx} 252 ${cx+36} 270 L${cx+28} 430 L${cx+22} 635 M${cx-28} 430 L${cx-22} 635 M${cx-36} 270 L${cx-28} 430"
+            fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="2" stroke-dasharray="5,4"/>
     `;
-  } else if (currentMode === "half") {
-    // Half body portrait guide
+  } else if (m.guideType === "street") {
+    bodySvg = `
+      <line x1="20" y1="150" x2="340" y2="150" stroke="rgba(255,255,255,0.26)" stroke-dasharray="6,6" stroke-width="1.2"/>
+      <line x1="16" y1="618" x2="344" y2="618" stroke="rgba(255,107,139,0.8)" stroke-dasharray="6,4" stroke-width="2"/>
+      <text x="${cx}" y="608" text-anchor="middle" fill="#fecdd3" font-size="10">鞋底對齊下緣</text>
+      <circle cx="${cx}" cy="205" r="25" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-dasharray="5,4"/>
+      <path d="M${cx-36} 255 Q${cx} 238 ${cx+36} 255 L${cx+28} 415 L${cx+32} 618 M${cx-28} 415 L${cx-18} 618 M${cx-36} 255 L${cx-28} 415"
+            fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="2" stroke-dasharray="5,4"/>
+    `;
+  } else if (m.guideType === "half") {
     bodySvg = `
       <circle cx="${cx}" cy="220" r="42" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2" stroke-dasharray="5,4"/>
       <path d="M${cx-74} 335 Q${cx} 275 ${cx+74} 335 L${cx+64} 590 M${cx-74} 335 L${cx-64} 590"
             fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="2" stroke-dasharray="5,4"/>
-      <text x="${cx}" y="224" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="11">臉部</text>
+      <text x="${cx}" y="224" text-anchor="middle" fill="rgba(255,255,255,0.78)" font-size="11">臉部</text>
+    `;
+  } else if (m.guideType === "closeup") {
+    bodySvg = `
+      <line x1="20" y1="213" x2="340" y2="213" stroke="rgba(255,107,139,0.7)" stroke-dasharray="4,4" stroke-width="1.5"/>
+      <text x="26" y="206" fill="#fecdd3" font-size="10">👁️ 眼睛對齊上三分線</text>
+      <ellipse cx="${cx}" cy="255" rx="64" ry="82" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" stroke-dasharray="6,4"/>
+      <path d="M${cx-108} 440 Q${cx} 365 ${cx+108} 440 L${cx+120} 635 M${cx-108} 440 L${cx-120} 635"
+            fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-dasharray="6,4"/>
+    `;
+  } else if (m.guideType === "horizon") {
+    bodySvg = `
+      <line x1="10" y1="400" x2="350" y2="400" stroke="rgba(56,189,248,0.75)" stroke-dasharray="8,5" stroke-width="2"/>
+      <text x="20" y="392" fill="#bae6fd" font-size="10">🌊 海平線／地平線對齊此處</text>
+      <circle cx="${cx}" cy="285" r="22" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2" stroke-dasharray="5,4"/>
+      <path d="M${cx-32} 330 Q${cx} 314 ${cx+32} 330 L${cx+24} 465 L${cx+18} 620 M${cx-24} 465 L${cx-18} 620 M${cx-32} 330 L${cx-24} 465"
+            fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="2" stroke-dasharray="5,4"/>
     `;
   } else {
-    // Sitting / table top-down angle
     const tableX = currentPos === "right" ? 105 : 255;
     bodySvg = `
       <circle cx="${cx}" cy="240" r="36" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2" stroke-dasharray="5,4"/>
@@ -439,14 +512,12 @@ function renderOverlay() {
     `;
   }
 
-  // Rule of thirds + center axis
   overlay.innerHTML = `
     <line x1="120" y1="0" x2="120" y2="640" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
     <line x1="240" y1="0" x2="240" y2="640" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
     <line x1="0" y1="213" x2="360" y2="213" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
     <line x1="0" y1="426" x2="360" y2="426" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
     ${currentPos === "center" ? '<line x1="180" y1="40" x2="180" y2="600" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3,5" stroke-width="1"/>' : ''}
-    <!-- Horizon level bar -->
     <g transform="rotate(${Math.max(-15, Math.min(15, -roll))} 180 320)">
       <line x1="145" y1="320" x2="215" y2="320" stroke="${Math.abs(roll) <= 3 ? '#22c55e' : '#f59e0b'}" stroke-width="2"/>
     </g>
@@ -459,7 +530,6 @@ function updateAngleUI() {
   const minP = -35, maxP = 25;
   const clamped = Math.max(minP, Math.min(maxP, pitch));
 
-  // Map pitch to track (top = +25°, bottom = -35°)
   const pct = (maxP - clamped) / (maxP - minP) * 100;
   const zoneTop = (maxP - m.maxPitch) / (maxP - minP) * 100;
   const zoneBot = (maxP - m.minPitch) / (maxP - minP) * 100;
@@ -549,8 +619,6 @@ async function startRealCamera() {
 
     window.addEventListener("deviceorientation", (e) => {
       if (e.beta == null) return;
-      // When holding phone upright in portrait: beta ≈ 90° is level (0°).
-      // > 90° means tilted back/down? Actually upright ~90: tilting top away (俯拍) < 90°, tilting top toward user (仰拍) > 90°
       pitch = Math.max(-45, Math.min(45, e.beta - 90));
       roll = e.gamma || 0;
       updateAngleUI();
@@ -627,7 +695,7 @@ document.getElementById("closePreview").addEventListener("click", () => {
   document.getElementById("previewModal").classList.remove("open");
 });
 
-setMode("full");
+setMode("shoe_bottom");
 </script>
 </body>
 </html>
