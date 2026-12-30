@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>女友拍照神器｜最佳角度與構圖雷達</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: rgba(16, 20, 28, 0.78);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f5f7fa;
+      --muted: #9aa4b2;
+      --accent: #ff6b8b;
+      --good: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+      overflow: hidden; user-select: none;
+    }
+
+    .app {
+      position: relative; width: 100%; height: 100dvh;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: #000;
+    }
+
+    /* Camera / Demo viewport */
+    .viewport {
+      position: absolute; inset: 0; overflow: hidden; background: #111622;
+    }
+    video#cam {
+      width: 100%; height: 100%; object-fit: cover;
+      transform-origin: center center; transition: transform 0.2s ease;
+    }
+    .demo-bg {
+      position: absolute; inset: 0; display: none;
+      background:
+        radial-gradient(circle at 50% 28%, rgba(255, 190, 150, 0.22), transparent 45%),
+        linear-gradient(180deg, #1e293b 0%, #334155 48%, #475569 48.5%, #1e2430 100%);
+      transition: transform 0.15s ease;
+    }
+    .demo-bg.active { display: block; }
+    .demo-grid-floor {
+      position: absolute; left: -20%; right: -20%; top: 48.5%; bottom: -20%;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 48px 48px;
+      transform: perspective(360px) rotateX(62deg);
+    }
+
+    /* Composition & Silhouette SVG Overlay */
+    svg#overlay {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 2;
+    }
+    .frame-border {
+      position: absolute; inset: 10px; border-radius: 18px;
+      border: 2px solid rgba(255,255,255,0.22);
+      pointer-events: none; z-index: 3; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .frame-border.perfect {
+      border-color: var(--good);
+      box-shadow: 0 0 0 2px rgba(34,197,94,0.35), inset 0 0 24px rgba(34,197,94,0.22);
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: relative; z-index: 10;
+      padding: max(12px, env(safe-area-inset-top)) 14px 8px;
+      display: flex; flex-direction: column; gap: 8px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0) 100%);
+    }
+    .status-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); font-size: 12px; font-weight: 600;
+    }
+    .pill.perfect {
+      background: rgba(20, 83, 45, 0.86); border-color: var(--good); color: #dcfce7;
+    }
+    .pill.warn {
+      background: rgba(120, 53, 15, 0.82); border-color: var(--warn); color: #fef3c7;
+    }
+    .btn-mini {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(10px);
+    }
+    .btn-mini.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Position & Tip Bar */
+    .tip-card {
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 8px 12px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .tip-main {
+      font-size: 13px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tip-sub { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+    .pos-group { display: flex; gap: 4px; }
+    .pos-btn {
+      padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 11px; cursor: pointer;
+    }
+    .pos-btn.active { background: #fff; color: #0f172a; font-weight: 700; border-color: #fff; }
+
+    /* Pitch Gauge on Right Side */
+    .pitch-gauge {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      z-index: 9; width: 42px; height: 190px;
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 21px;
+      padding: 10px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    }
+    .gauge-track {
+      position: relative; width: 6px; height: 126px; border-radius: 3px;
+      background: rgba(255,255,255,0.16); overflow: hidden;
+    }
+    .gauge-zone {
+      position: absolute; left: 0; right: 0;
+      background: rgba(34, 197, 94, 0.55); border-top: 1px solid var(--good); border-bottom: 1px solid var(--good);
+    }
+    .gauge-dot {
+      position: absolute; left: 50%; transform: translate(-50%, -50%);
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #fff; box-shadow: 0 0 8px rgba(0,0,0,0.6); transition: top 0.08s linear, background 0.15s;
+    }
+    .gauge-dot.perfect { background: var(--good); }
+    .gauge-val { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .gauge-lbl { font-size: 10px; color: var(--muted); }
+
+    /* Bottom Controls */
+    .bottom-hud {
+      position: relative; z-index: 10;
+      padding: 10px 14px max(16px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 10px;
+      background: linear-gradient(0deg, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.45) 75%, rgba(0,0,0,0) 100%);
+    }
+
+    /* Mode Selector */
+    .modes {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .mode-btn {
+      padding: 8px 4px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07); color: #cbd5e1;
+      font-size: 11.5px; font-weight: 600; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .mode-btn small { font-size: 10px; color: var(--muted); font-weight: 400; }
+    .mode-btn.active {
+      background: rgba(255, 107, 139, 0.22); border-color: var(--accent); color: #fff;
+    }
+    .mode-btn.active small { color: #fecdd3; }
+
+    /* Zoom Pills */
+    .zoom-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .zoom-btn {
+      padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08); color: #e2e8f0; font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+    .zoom-btn.recommended { border-color: var(--warn); color: #fde68a; }
+    .zoom-btn.active { background: #fff; color: #0f172a; border-color: #fff; }
+
+    /* Shutter Row */
+    .shutter-row {
+      display: flex; align-items: center; justify-content: space-between; padding: 2px 10px;
+    }
+    .shutter-btn {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: rgba(255,255,255,0.22); border: 4px solid #fff;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .shutter-btn:active { transform: scale(0.92); }
+    .shutter-inner {
+      width: 52px; height: 52px; border-radius: 50%; background: #fff; transition: background 0.2s;
+    }
+    .shutter-btn.perfect .shutter-inner { background: var(--good); }
+    .thumb-box {
+      width: 48px; height: 48px; border-radius: 10px; overflow: hidden;
+      border: 1.5px solid var(--border); background: rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      font-size: 11px; color: var(--muted);
+    }
+    .thumb-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Start / Permission Modal */
+    .start-overlay {
+      position: absolute; inset: 0; z-index: 30;
+      background: rgba(11, 13, 18, 0.92); backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; gap: 14px;
+    }
+    .start-overlay.hidden { display: none; }
+    .start-overlay h1 { margin: 0; font-size: 22px; }
+    .start-overlay p { margin: 0; font-size: 13.5px; color: #cbd5e1; max-width: 340px; line-height: 1.6; }
+    .cta-btn {
+      width: 100%; max-width: 300px; padding: 14px 18px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #ff6b8b, #fb7185); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .sec-btn {
+      width: 100%; max-width: 300px; padding: 11px 18px; border-radius: 14px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.07); color: #e2e8f0;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Demo slider for non-gyro testing */
+    .demo-controls {
+      display: none; align-items: center; gap: 8px;
+      background: rgba(0,0,0,0.65); padding: 6px 10px; border-radius: 10px; font-size: 11px;
+    }
+    .demo-controls.active { display: flex; }
+    .demo-controls input { flex: 1; accent-color: var(--accent); }
+
+    /* Photo Preview Modal */
+    .preview-modal {
+      position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,0.94);
+      display: none; flex-direction: column; align-items: center; justify-content: center; padding: 18px; gap: 14px;
+    }
+    .preview-modal.open { display: flex; }
+    .preview-modal img { max-width: 100%; max-height: 74dvh; border-radius: 14px; border: 1px solid var(--border); }
+    .preview-actions { display: flex; gap: 10px; width: 100%; max-width: 340px; }
+
+    .flash {
+      position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 25;
+      transition: opacity 0.15s ease;
+    }
+    .flash.on { opacity: 0.85; transition: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="viewport">
+    <video id="cam" autoplay playsinline muted></video>
+    <div id="demoBg" class="demo-bg"><div class="demo-grid-floor"></div></div>
+  </div>
+
+  <!-- Silhouette & Grid Overlay -->
+  <svg id="overlay" viewBox="0 0 360 640" preserveAspectRatio="none"></svg>
+  <div id="frameBorder" class="frame-border"></div>
+  <div id="flash" class="flash"></div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="status-row">
+      <div id="angleBadge" class="pill warn">📐 調整角度中…</div>
+      <div style="display:flex; gap:6px;">
+        <button id="demoToggle" class="btn-mini">模擬模式</button>
+      </div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-main">
+        <span id="modeTitle">全身顯腿長模式</span>
+        <div class="pos-group">
+          <button class="pos-btn" data-pos="left">靠左</button>
+          <button class="pos-btn active" data-pos="center">置中</button>
+          <button class="pos-btn" data-pos="right">靠右</button>
+        </div>
+      </div>
+      <div id="modeDesc" class="tip-sub">建議 1x・仰拍 +5°~+12°｜手機放低至腰部，腳貼底線、頭頂留白 20%</div>
+    </div>
+
+    <div id="demoControls" class="demo-controls">
+      <span>模擬仰俯角:</span>
+      <input id="demoPitch" type="range" min="-35" max="25" value="8" />
+      <span id="demoPitchVal">+8°</span>
+    </div>
+  </div>
+
+  <!-- Right Pitch Gauge -->
+  <div class="pitch-gauge">
+    <div class="gauge-lbl">仰拍</div>
+    <div class="gauge-track">
+      <div id="gaugeZone" class="gauge-zone"></div>
+      <div id="gaugeDot" class="gauge-dot"></div>
+    </div>
+    <div id="pitchVal" class="gauge-val">+0°</div>
+  </div>
+
+  <!-- Bottom HUD -->
+  <div class="bottom-hud">
+    <div class="zoom-row" id="zoomRow">
+      <button class="zoom-btn" data-z="0.5">0.5x</button>
+      <button class="zoom-btn active recommended" data-z="1">1x ★</button>
+      <button class="zoom-btn" data-z="2">2x</button>
+      <button class="zoom-btn" data-z="3">3x</button>
+    </div>
+
+    <div class="modes">
+      <button class="mode-btn active" data-mode="full">全身長腿<small>仰拍 +5~12°</small></button>
+      <button class="mode-btn" data-mode="half">半身咖啡<small>微俯 0~-8°</small></button>
+      <button class="mode-btn" data-mode="sit">坐姿餐桌<small>俯拍 -15~25°</small></button>
+      <button class="mode-btn" data-mode="sym">對稱建築<small>平視 +3~8°</small></button>
+    </div>
+
+    <div class="shutter-row">
+      <div id="thumbBox" class="thumb-box">相簿</div>
+      <button id="shutterBtn" class="shutter-btn" aria-label="拍照">
+        <div class="shutter-inner"></div>
+      </button>
+      <div style="width:48px; text-align:right; font-size:11px; color:#cbd5e1;" id="rollText">水平 0°</div>
+    </div>
+  </div>
+
+  <!-- Start Modal -->
+  <div id="startOverlay" class="start-overlay">
+    <div style="font-size:44px;">📸</div>
+    <h1>女友拍照最佳角度神器</h1>
+    <p>自動偵測手機「仰角／俯角」與「水平線」，並疊加顯腿長／三分線人像框。角度對了框線變綠，直接按下快門！</p>
+    <button id="startRealBtn" class="cta-btn">開啟手機相機與角度雷達</button>
+    <button id="startDemoBtn" class="sec-btn">先用模擬模式體驗介面（免相機）</button>
+  </div>
+
+  <!-- Captured Photo Preview -->
+  <div id="previewModal" class="preview-modal">
+    <img id="previewImg" alt="拍攝結果" />
+    <div class="preview-actions">
+      <button id="closePreview" class="sec-btn" style="flex:1;">重拍</button>
+      <a id="downloadBtn" class="cta-btn" style="flex:1; text-decoration:none; text-align:center;" download="best_angle_photo.jpg">下載照片</a>
+    </div>
+  </div>
+</div>
+
+<canvas id="capCanvas" style="display:none;"></canvas>
+
+<script>
+const MODES = {
+  full: {
+    name: "全身顯腿長模式",
+    recZoom: 1,
+    minPitch: 5,
+    maxPitch: 12,
+    defaultPos: "center",
+    tip: "建議 1x（或退後用 0.5x）・仰拍 +5°~+12°｜手機放低至腰部，腳貼底線、頭頂留白 20%"
+  },
+  half: {
+    name: "半身人像／咖啡廳",
+    recZoom: 2,
+    minPitch: -8,
+    maxPitch: 0,
+    defaultPos: "left",
+    tip: "建議 2x~3x 減少臉部變形・平視或微俯 0°~-8°｜人物放左或右三分線，視線看向留白處"
+  },
+  sit: {
+    name: "坐姿／餐桌美食",
+    recZoom: 1,
+    minPitch: -25,
+    maxPitch: -15,
+    defaultPos: "right",
+    tip: "建議 1x~2x・俯拍 -15°~-25°｜從斜上方拍臉最顯瘦，另一側留給桌上食物與飲品"
+  },
+  sym: {
+    name: "對稱建築／花海走廊",
+    recZoom: 1,
+    minPitch: 3,
+    maxPitch: 8,
+    defaultPos: "center",
+    tip: "建議 0.5x~1x・平視微仰 +3°~+8°｜人物嚴格置中，對齊中軸線與水平線"
+  }
+};
+
+let currentMode = "full";
+let currentPos = "center";
+let currentZoom = 1;
+let pitch = 8; // + = tilted up (仰拍), - = tilted down (俯拍)
+let roll = 0;
+let isDemo = false;
+let stream = null;
+let lastPerfect = false;
+let lastPhotoUrl = "";
+
+const cam = document.getElementById("cam");
+const demoBg = document.getElementById("demoBg");
+const overlay = document.getElementById("overlay");
+const frameBorder = document.getElementById("frameBorder");
+const angleBadge = document.getElementById("angleBadge");
+const shutterBtn = document.getElementById("shutterBtn");
+const pitchVal = document.getElementById("pitchVal");
+const rollText = document.getElementById("rollText");
+const gaugeZone = document.getElementById("gaugeZone");
+const gaugeDot = document.getElementById("gaugeDot");
+const modeTitle = document.getElementById("modeTitle");
+const modeDesc = document.getElementById("modeDesc");
+const demoControls = document.getElementById("demoControls");
+const demoPitch = document.getElementById("demoPitch");
+const demoPitchVal = document.getElementById("demoPitchVal");
+const startOverlay = document.getElementById("startOverlay");
+
+function renderOverlay() {
+  const cx = currentPos === "left" ? 120 : currentPos === "right" ? 240 : 180;
+  let bodySvg = "";
+
+  if (currentMode === "full" || currentMode === "sym") {
+    // Full body guide: head around y=195, feet around y=585 (leaving ~20% headroom, ~8% bottom)
+    bodySvg = `
+      <line x1="20" y1="150" x2="340" y2="150" stroke="rgba(255,255,255,0.28)" stroke-dasharray="6,6" stroke-width="1.2"/>
+      <text x="26" y="144" fill="rgba(255,255,255,0.65)" font-size="10">頭頂留白線</text>
+      <line x1="20" y1="585" x2="340" y2="585" stroke="rgba(255,107,139,0.7)" stroke-dasharray="6,4" stroke-width="1.8"/>
+      <text x="26" y="578" fill="#fecdd3" font-size="10">腳底貼齊此線 (最顯腿長)</text>
+      <circle cx="${cx}" cy="205" r="26" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2" stroke-dasharray="5,4"/>
+      <path d="M${cx-38} 255 Q${cx} 238 ${cx+38} 255 L${cx+30} 400 L${cx+24} 585 M${cx-30} 400 L${cx-24} 585 M${cx-38} 255 L${cx-30} 400"
+            fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-dasharray="5,4"/>
+    `;
+  } else if (currentMode === "half") {
+    // Half body portrait guide
+    bodySvg = `
+      <circle cx="${cx}" cy="220" r="42" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2" stroke-dasharray="5,4"/>
+      <path d="M${cx-74} 335 Q${cx} 275 ${cx+74} 335 L${cx+64} 590 M${cx-74} 335 L${cx-64} 590"
+            fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="2" stroke-dasharray="5,4"/>
+      <text x="${cx}" y="224" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="11">臉部</text>
+    `;
+  } else {
+    // Sitting / table top-down angle
+    const tableX = currentPos === "right" ? 105 : 255;
+    bodySvg = `
+      <circle cx="${cx}" cy="240" r="36" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2" stroke-dasharray="5,4"/>
+      <path d="M${cx-62} 330 Q${cx} 285 ${cx+62} 330 L${cx+55} 470 L${cx-55} 470 Z"
+            fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-dasharray="5,4"/>
+      <ellipse cx="${tableX}" cy="500" rx="68" ry="38" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="${tableX}" y="504" text-anchor="middle" fill="#fde68a" font-size="11">餐桌／飲品區</text>
+    `;
+  }
+
+  // Rule of thirds + center axis
+  overlay.innerHTML = `
+    <line x1="120" y1="0" x2="120" y2="640" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+    <line x1="240" y1="0" x2="240" y2="640" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+    <line x1="0" y1="213" x2="360" y2="213" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+    <line x1="0" y1="426" x2="360" y2="426" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+    ${currentPos === "center" ? '<line x1="180" y1="40" x2="180" y2="600" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3,5" stroke-width="1"/>' : ''}
+    <!-- Horizon level bar -->
+    <g transform="rotate(${Math.max(-15, Math.min(15, -roll))} 180 320)">
+      <line x1="145" y1="320" x2="215" y2="320" stroke="${Math.abs(roll) <= 3 ? '#22c55e' : '#f59e0b'}" stroke-width="2"/>
+    </g>
+    ${bodySvg}
+  `;
+}
+
+function updateAngleUI() {
+  const m = MODES[currentMode];
+  const minP = -35, maxP = 25;
+  const clamped = Math.max(minP, Math.min(maxP, pitch));
+
+  // Map pitch to track (top = +25°, bottom = -35°)
+  const pct = (maxP - clamped) / (maxP - minP) * 100;
+  const zoneTop = (maxP - m.maxPitch) / (maxP - minP) * 100;
+  const zoneBot = (maxP - m.minPitch) / (maxP - minP) * 100;
+
+  gaugeZone.style.top = zoneTop + "%";
+  gaugeZone.style.height = (zoneBot - zoneTop) + "%";
+  gaugeDot.style.top = pct + "%";
+
+  const pInt = Math.round(pitch);
+  pitchVal.textContent = (pInt > 0 ? "+" : "") + pInt + "°";
+  rollText.textContent = "水平 " + Math.round(roll) + "°";
+
+  const pitchOk = pitch >= m.minPitch && pitch <= m.maxPitch;
+  const rollOk = Math.abs(roll) <= 3.5;
+  const perfect = pitchOk && rollOk;
+
+  gaugeDot.classList.toggle("perfect", pitchOk);
+  frameBorder.classList.toggle("perfect", perfect);
+  shutterBtn.classList.toggle("perfect", perfect);
+
+  if (perfect) {
+    angleBadge.className = "pill perfect";
+    angleBadge.textContent = "✨ 角度完美・快按快門！";
+    if (!lastPerfect && navigator.vibrate) navigator.vibrate(25);
+  } else if (!pitchOk) {
+    angleBadge.className = "pill warn";
+    angleBadge.textContent = pitch < m.minPitch ? "⬆️ 手機再往上仰一點" : "⬇️ 手機稍微往下壓低";
+  } else {
+    angleBadge.className = "pill warn";
+    angleBadge.textContent = "⚖️ 手機再拿水平一點";
+  }
+  lastPerfect = perfect;
+
+  if (isDemo) {
+    demoBg.style.transform = `translateY(${(pitch - 5) * 1.5}px) scale(${Math.max(1, currentZoom * 0.9)})`;
+  }
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  const m = MODES[mode];
+  currentPos = m.defaultPos;
+  modeTitle.textContent = m.name;
+  modeDesc.textContent = m.tip;
+
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  document.querySelectorAll(".pos-btn").forEach(b => b.classList.toggle("active", b.dataset.pos === currentPos));
+  document.querySelectorAll(".zoom-btn").forEach(b => {
+    const z = parseFloat(b.dataset.z);
+    b.classList.toggle("recommended", z === m.recZoom);
+    b.textContent = z === m.recZoom ? `${z}x ★` : `${z}x`;
+  });
+  setZoom(m.recZoom);
+  renderOverlay();
+  updateAngleUI();
+}
+
+async function setZoom(z) {
+  currentZoom = z;
+  document.querySelectorAll(".zoom-btn").forEach(b => b.classList.toggle("active", parseFloat(b.dataset.z) === z));
+  if (stream) {
+    const track = stream.getVideoTracks()[0];
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (caps.zoom) {
+      const target = Math.max(caps.zoom.min, Math.min(caps.zoom.max, z));
+      try { await track.applyConstraints({ advanced: [{ zoom: target }] }); return; } catch {}
+    }
+  }
+  cam.style.transform = z >= 1 ? `scale(${z})` : "scale(1)";
+}
+
+async function startRealCamera() {
+  try {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      await DeviceOrientationEvent.requestPermission();
+    }
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    cam.srcObject = stream;
+    isDemo = false;
+    demoBg.classList.remove("active");
+    demoControls.classList.remove("active");
+    document.getElementById("demoToggle").classList.remove("active");
+    startOverlay.classList.add("hidden");
+
+    window.addEventListener("deviceorientation", (e) => {
+      if (e.beta == null) return;
+      // When holding phone upright in portrait: beta ≈ 90° is level (0°).
+      // > 90° means tilted back/down? Actually upright ~90: tilting top away (俯拍) < 90°, tilting top toward user (仰拍) > 90°
+      pitch = Math.max(-45, Math.min(45, e.beta - 90));
+      roll = e.gamma || 0;
+      updateAngleUI();
+    });
+  } catch (err) {
+    alert("無法開啟實體相機（需在手機 HTTPS 環境或授權相機權限），已自動切換為模擬體驗模式！");
+    startDemoMode();
+  }
+}
+
+function startDemoMode() {
+  isDemo = true;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  cam.srcObject = null;
+  demoBg.classList.add("active");
+  demoControls.classList.add("active");
+  document.getElementById("demoToggle").classList.add("active");
+  startOverlay.classList.add("hidden");
+  pitch = parseFloat(demoPitch.value);
+  roll = 0;
+  updateAngleUI();
+}
+
+function takePhoto() {
+  const flash = document.getElementById("flash");
+  flash.classList.add("on");
+  setTimeout(() => flash.classList.remove("on"), 140);
+
+  const canvas = document.getElementById("capCanvas");
+  const w = cam.videoWidth || 1080;
+  const h = cam.videoHeight || 1920;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  if (!isDemo && cam.videoWidth > 0) {
+    ctx.drawImage(cam, 0, 0, w, h);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#1e293b"); grad.addColorStop(0.5, "#334155"); grad.addColorStop(1, "#1e2430");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 42px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`模擬拍攝 (${MODES[currentMode].name})`, w / 2, h / 2 - 20);
+    ctx.font = "28px sans-serif";
+    ctx.fillText(`仰俯角: ${Math.round(pitch)}° | 倍率: ${currentZoom}x | 站位: ${currentPos}`, w / 2, h / 2 + 30);
+  }
+
+  lastPhotoUrl = canvas.toDataURL("image/jpeg", 0.92);
+  document.getElementById("thumbBox").innerHTML = `<img src="${lastPhotoUrl}" alt="thumb"/>`;
+  document.getElementById("previewImg").src = lastPhotoUrl;
+  document.getElementById("downloadBtn").href = lastPhotoUrl;
+  document.getElementById("previewModal").classList.add("open");
+}
+
+document.querySelectorAll(".mode-btn").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+document.querySelectorAll(".pos-btn").forEach(b => b.addEventListener("click", () => {
+  currentPos = b.dataset.pos;
+  document.querySelectorAll(".pos-btn").forEach(x => x.classList.toggle("active", x.dataset.pos === currentPos));
+  renderOverlay();
+}));
+document.querySelectorAll(".zoom-btn").forEach(b => b.addEventListener("click", () => setZoom(parseFloat(b.dataset.z))));
+document.getElementById("startRealBtn").addEventListener("click", startRealCamera);
+document.getElementById("startDemoBtn").addEventListener("click", startDemoMode);
+document.getElementById("demoToggle").addEventListener("click", () => isDemo ? startRealCamera() : startDemoMode());
+demoPitch.addEventListener("input", (e) => {
+  pitch = parseFloat(e.target.value);
+  demoPitchVal.textContent = (pitch > 0 ? "+" : "") + pitch + "°";
+  updateAngleUI();
+});
+document.getElementById("shutterBtn").addEventListener("click", takePhoto);
+document.getElementById("thumbBox").addEventListener("click", () => {
+  if (lastPhotoUrl) document.getElementById("previewModal").classList.add("open");
+});
+document.getElementById("closePreview").addEventListener("click", () => {
+  document.getElementById("previewModal").classList.remove("open");
+});
+
+setMode("full");
+</script>
+</body>
+</html>

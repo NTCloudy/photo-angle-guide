@@ -1,0 +1,8 @@
+{
+  "name": "女友拍照最佳角度神器",
+  "short_name": "拍照神器",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12"
+}
